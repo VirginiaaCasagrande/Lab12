@@ -59,7 +59,8 @@ class Model:
                 peso_minimo = self.G[u][v]['weight']
 
 
-        peso_massimo = 0
+        peso_massimo = 0  #Inizializzo il peso massimo a 0, poichè nel grafo esiste almeno un collegamento e il peso di ogni arco
+                          #è sempre positivo
 
         # Ottengo il valore del peso dell'arco e controllo se è superiore al valore di default del peso massimo
         # In caso affermativo aggiorno il peso_massimo con il nuovo valore, corrsipondente al peso dell'arco considerato
