@@ -16,12 +16,12 @@ class DAO:
             conn = DBConnect.get_connection()
             try:
                 cursor = conn.cursor(dictionary=True)
-                query = '''select * from magazzini'''
+                query = '''select * from magazzino'''
                 cursor.execute(query)
 
                 result = []
                 for row in cursor:
-                    magazzino = Magazzino(row[0], row[1], row[2], row[3], row[4], row[5])
+                    magazzino = Magazzino(row['id'], row['nome'], row['citta'], row['superficie'], row['capienza'], row['attivo'])
                     result.append(magazzino)
                 return result
 

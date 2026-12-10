@@ -45,6 +45,10 @@ class View:
         self.lista_visualizzazione_2 = ft.ListView(expand=1, spacing=10, padding=20, auto_scroll=False)
 
         # Riga 3: Implementare la parte di ricerca del cammino minimo
+        self.pulsante_ricerca_cammino_min = ft.Button("Cammino Minimo", width=200, on_click=self.controller.handle_calcolo_cammino_min)
+        row3 = ft.Row([self.pulsante_ricerca_cammino_min], alignment=ft.MainAxisAlignment.CENTER)
+        self.lista_visualizzazione_3 = ft.ListView(expand=1, spacing=10, padding=20, auto_scroll=False)
+
         # TODO
 
         # --- Toggle Tema ---
@@ -67,6 +71,9 @@ class View:
             ft.Divider(),
 
             # Implementare la parte di ricerca del cammino minimo
+            row3,
+            self.lista_visualizzazione_3,
+            ft.Divider(),
             # TODO
         )
 
