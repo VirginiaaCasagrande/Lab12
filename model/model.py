@@ -7,11 +7,11 @@ class Model:
     def __init__(self):
         """Definire le strutture dati utili"""
 
-        self.grafo = nx.Graph()
+        self.G = nx.Graph()
         self.lista_magazzini_collegati=[]  #lista che conterra tutti i magazzini collegati fino all'anno selezionato ossia i nodi
         self.lista_rotte=[]  #lista che conterrà tutti i collegamenti tra i magazzini fino all'anno selezionato, ossia gli archi
 
-        # TODO
+
 
     def build_weighted_graph(self, year: int):
         """
@@ -19,13 +19,13 @@ class Model:
         come argomento.
         Il peso del grafo è dato dal prodotto "distanza * fattore_strada"
         """
-        self.grafo.clear()
+        self.G.clear()
 
         #Recupero dal database tramite il DAO tutti i magazzini collegati tra loro fino all'anno indicato
         self.lista_magazzini_collegati = DAO.get_all_magazzini_collegati(year)
 
         #Ogni magazzino nella lista è un nodo che aggiungo al grafo
-        self.grafo.add_nodes_from(self.lista_magazzini_collegati)
+        self.G.add_nodes_from(self.lista_magazzini_collegati)
 
         #Recupero dal database tramite il DAO tutti i collegamenti tra i magazzini fino all'anno indicato
         self.lista_rotte = DAO.get_all_rotte(year)
@@ -38,10 +38,9 @@ class Model:
         for rotta in self.lista_rotte:
             peso = float(rotta.distanza) * fattore_strada[rotta.tipo_strada]
 
-            self.grafo.add_edge(rotta.id1, rotta.id2, weight = peso)
+            self.G.add_edge(rotta.id1, rotta.id2, weight = peso)
 
 
-        # TODO
 
     def get_edges_weight_min_max(self):
         """
@@ -51,21 +50,19 @@ class Model:
         """
 
         peso_minimo = float('inf')
-        for u, v in self.grafo.edges():
-            if self.grafo[u][v]['weight'] < peso_minimo:
-                peso_minimo = self.grafo[u][v]['weight']
+        for u, v in self.G.edges():
+            if self.G[u][v]['weight'] < peso_minimo:
+                peso_minimo = self.G[u][v]['weight']
 
 
         peso_massimo = 0
-        for u,v in self.grafo.edges():
-            if self.grafo[u][v]['weight'] > peso_massimo:
-                peso_massimo = self.grafo[u][v]['weight']
+        for u,v in self.G.edges():
+            if self.G[u][v]['weight'] > peso_massimo:
+                peso_massimo = self.G[u][v]['weight']
 
         return peso_minimo, peso_massimo
 
 
-
-        # TODO
 
     def count_edges_by_threshold(self, soglia):
         """
@@ -74,7 +71,20 @@ class Model:
         :return minori: archi con peso < soglia
         :return maggiori: archi con peso > soglia
         """
-        # TODO
+
+        minori = 0
+        for u,v in self.G.edges():
+            if self.G[u][v]['weight'] < soglia:
+                minori +=1
+
+        maggiori = 0
+        for u,v in self.G.edges():
+            if self.G[u][v]['weight'] > soglia:
+                maggiori +=1
+
+        return minori, maggiori
+
+
 
     """Implementare la parte di ricerca del cammino minimo"""
     # TODO
