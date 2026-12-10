@@ -34,6 +34,7 @@ class DAO:
     def get_all_magazzini_collegati(anno):
         #Ottengo dal database solo i magazzini che sono collegati da almeno una rotta fino
         #all'anno indicato. Ottengo così i nodi del grafo
+
         try:
             conn = DBConnect.get_connection()
             try:
@@ -58,6 +59,7 @@ class DAO:
     @staticmethod
     def get_all_rotte(anno):
         #Ottengo dal database tutte le rotte tra i magazzini fino all'anno selezionato
+
         try:
             conn = DBConnect.get_connection()
             try:

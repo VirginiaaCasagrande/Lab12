@@ -19,6 +19,7 @@ class Model:
         come argomento.
         Il peso del grafo è dato dal prodotto "distanza * fattore_strada"
         """
+
         self.G.clear()
 
         #Recupero dal database tramite il DAO tutti i magazzini collegati tra loro fino all'anno indicato
@@ -49,13 +50,19 @@ class Model:
         :return: il peso massimo degli archi nel grafo
         """
 
-        peso_minimo = float('inf')
+        peso_minimo = float('inf')   #Imposto il valore minimo a infinito così sono sicura che qualsiasi valore del peso dell'arco è inferiore
+
+        #Ottengo il valore del peso dell'arco e controllo se è inferiore al valore di default del peso minimo
+        #In caso affermativo aggiorno il peso_minimo con il nuovo valore, corrsipondente al peso dell'arco considerato
         for u, v in self.G.edges():
             if self.G[u][v]['weight'] < peso_minimo:
                 peso_minimo = self.G[u][v]['weight']
 
 
         peso_massimo = 0
+
+        # Ottengo il valore del peso dell'arco e controllo se è superiore al valore di default del peso massimo
+        # In caso affermativo aggiorno il peso_massimo con il nuovo valore, corrsipondente al peso dell'arco considerato
         for u,v in self.G.edges():
             if self.G[u][v]['weight'] > peso_massimo:
                 peso_massimo = self.G[u][v]['weight']
@@ -72,12 +79,18 @@ class Model:
         :return maggiori: archi con peso > soglia
         """
 
-        minori = 0
+        minori = 0  #Contatore degli archi con peso minore alla soglia indicata
+
+        # Ottengo il valore del peso dell'arco e controllo se è inferiore al valore soglia indicato dall'utente
+        # In caso affermativo incremento il conteggio del numero di archi con peso minore alla soglia indicata
         for u,v in self.G.edges():
             if self.G[u][v]['weight'] < soglia:
                 minori +=1
 
-        maggiori = 0
+        maggiori = 0  #Contatore degli archi con peso maggiore alla soglia indicata
+
+        # Ottengo il valore del peso dell'arco e controllo se è superiore al valore soglia indicato dall'utente
+        # In caso affermativo incremento il conteggio del numero di archi con peso maggiore alla soglia indicata
         for u,v in self.G.edges():
             if self.G[u][v]['weight'] > soglia:
                 maggiori +=1
