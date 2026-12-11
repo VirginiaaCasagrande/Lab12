@@ -2,6 +2,8 @@ import networkx as nx
 
 from database.dao import DAO
 
+import copy
+
 
 class Model:
     def __init__(self):
@@ -108,71 +110,144 @@ class Model:
     """Implementare la parte di ricerca del cammino minimo"""
 
     def calcolo_cammino_minimo_nx(self, soglia):
-        grafo_targhet = nx.Graph()  #nuovo grafo che conterrà solo gli archi con peso maggiore della soglia indicata
 
-        #Costruisco grafo_targhet scorrendo tutti gli archi del grafo originale.
-        #Verifico se il peso dell'arco supera la soglia indicata e, in caso affermativo,, aggiungo l'arco al nuovo grafo (grafo_targhet)
-        for u,v in self.G.edges():
+        grafo_targhet = nx.Graph()  #nuovo grafo che conterrà solo gli archi richiesti,
+                                                                 #ossia quelli con peso maggiore della soglia indicata
+        for u, v in self.G.edges():
             if self.G[u][v]['weight'] > soglia:
                 grafo_targhet.add_edge(u, v, weight=self.G[u][v]['weight'])
 
-        #Uso il metodo di NetworkX per trovare i cammini minimi tra tutte le coppie di nodi del grafo filtrato
-        all_cammini_min = nx.all_pairs_dijkstra_path(grafo_targhet, weight='weight')
+        soluzione_migliore = None
+        peso_minimo = float('inf')  #inizializzo il peso a infinito, qualsiasi peso reale trovato sarà minore
 
-        cammini_min_validi= []  #lista che conterrà tutti i cammini validi, ossia quelli che hanno alemno 3 nodi
+        nodi = list(grafo_targhet.nodes())  #recupero tutti i nodi del grafo filtrato
 
-        #Scorro i cammini minimi individuati con Dijkstra. Per ogni nodo di partenza ottengo un dizionario che associa
-        #a ogni nodo di arrivo il cammino minimo
-        for nodo_partenza, dizionario_cammini in all_cammini_min:
-            for nodo_arrivo, cammino in dizionario_cammini.items():
+        #ciclo su tutte le coppie di nodi possibili, evitando di considerare due volte la stessa coppia
+        for i in range(len(nodi)):
+            for j in range(i + 1, len(nodi)):
 
-                #Considero solo i cammini con almeno 3 nodi e li aggiungo alla lista dei cammini validi
-                if len(cammino) >=3:
-                    cammini_min_validi.append(cammino)
+                nodo_partenza = nodi[i]
+                nodo_arrivo = nodi[j]
 
-        peso_minimo=float('inf')  #Inizializzo il peso minimo a infinito così qualsiasi cammino valido avrà un peso inferiore
-        cammino_minimo = []  #lista che conterra il cammino con il peso complessivo più basso
+                #verifico se esiste alemno un percorso che collega il nodo di partenza al nodo di arrivo
+                if nx.has_path(grafo_targhet, nodo_partenza, nodo_arrivo):
 
-        #Scorro tutti i cammini validi
-        for cammino in cammini_min_validi:
-            peso_cammino = 0
+                    #shortest_simple_paths() genera tutti i cammini semplici (non ripete mai lo stesso nodo)
+                    # dal nodo di partenza a quello di arrivo dal più corto al più lungo
+                    cammini = nx.shortest_simple_paths(
+                        grafo_targhet,
+                        nodo_partenza,
+                        nodo_arrivo,
+                        weight='weight'
+                    )
 
-            #Scorro le coppie di nodi consecutivi del cammino
-            for i in range(len(cammino)-1):
-                u = cammino[i]
-                v = cammino[i+1]
+                    #Seleziono solo i cammini che contengono alemno tre nodi e ne calcolo il peso
+                    for cammino in cammini:
 
-                peso_cammino += self.G[u][v]['weight']  #Sommo il peso dell'arco che collega i due nodi
+                        if len(cammino) >= 3:
 
-            #Verifico se il peso totale del cammino è minore di quello minimo trovato fino ad ora. In caso affermativo
-            #aggiorno la variabile cammino_minimo con il peso del cammino esaminato
-            if peso_cammino < peso_minimo:
-                peso_minimo = peso_cammino
-                cammino_minimo = cammino
+                            peso = self.calcola_peso_cammino(
+                                grafo_targhet, cammino
+                            )
 
-        lista_collegamenti_cammino = []  #lista che conterra tutti i collegamenti del cammino minimo.
+                            #Confronto il peso calcolato con quello minimo trovato fino a questo momento.
+                            #Se il peso calcolato è minore del peso_minimo allora aggiorno la variabile con il nuovo valore trovato
+                            if peso < peso_minimo:
+                                peso_minimo = peso
+                                soluzione_migliore = cammino
 
-        #Scorro tutti i collegamenti del cammino minimo
-        for i in range(len(cammino_minimo)-1):
-                #Recupero fli id dei magazzini collegati
-                id1=cammino_minimo[i]
-                id2=cammino_minimo[i+1]
+                            break
 
-                #Recupero gli oggetti Magazzino corrispondenti agli ID trovati
-                magazzino1=self.dizionario_magazzini_tot[id1]
-                magazzino2=self.dizionario_magazzini_tot[id2]
+        #Verifico di aver trovato almeno una soluzione, se no restituisco la lista vuota
+        if soluzione_migliore is None:
+            return None, []
 
-                #Recupero il peso dell'arco dal grafo filtrato
-                peso=grafo_targhet[id1][id2]['weight']
+        risultato = []
 
-                #Aggiungo alla lista il collegamento e il suo peso
-                lista_collegamenti_cammino.append((magazzino1, magazzino2, peso))
+        #Recupero gli id dei magazzini che costitusicono il cammino migliore
+        for i in range(len(soluzione_migliore) - 1):
+            id1 = soluzione_migliore[i]
+            id2 = soluzione_migliore[i + 1]
+
+            #Associo al ogni id il rispettivo oggetto Magazzino
+            magazzino1 = self.dizionario_magazzini_tot[id1]
+            magazzino2 = self.dizionario_magazzini_tot[id2]
+
+            peso_collegamento = grafo_targhet[id1][id2]['weight']
+
+            risultato.append(
+                (magazzino1, magazzino2, peso_collegamento)
+            )
+
+        return peso_minimo, risultato
 
 
-        return lista_collegamenti_cammino
+    def calcola_cammino_minimo_ricorsione(self, soglia):
+        self.peso_minimo = float('inf')
+        self.soluzione_migliore = None
+
+        grafo_targhet = nx.Graph()   #nuovo grafo che conterrà solo gli archi richiesti,
+                                                                 #ossia quelli con peso maggiore della soglia indicata
+        for u,v in self.G.edges():
+            if self.G[u][v]['weight'] > soglia:
+                grafo_targhet.add_edge(u, v, weight = self.G[u][v]['weight'])
+
+        for nodo in grafo_targhet.nodes():
+            parziale =[nodo]  #Non conosco il punto di partenza, ogni nodo può esserlo
+
+            #Avvio la ricorsione
+            self.ricorsione(grafo_targhet, parziale)
+
+        #Se non ho trovato nessun cammino migliore, restituisco la lista vuota
+        if self.soluzione_migliore is None:
+            return None, []
+
+        #Altrimenti recupero gli id dei magazzini e li associo ai corrispondenti oggetti Magazzino
+        lista_collegamenti_cammino = []
+        for i in range(len(self.soluzione_migliore)-1):
+            id1 = self.soluzione_migliore[i]
+            id2 = self.soluzione_migliore[i+1]
+
+            magazzino1 = self.dizionario_magazzini_tot[id1]
+            magazzino2 = self.dizionario_magazzini_tot[id2]
+
+            peso = grafo_targhet[id1][id2]['weight']
+
+            lista_collegamenti_cammino.append((magazzino1, magazzino2, peso))
+
+        return self.peso_minimo, lista_collegamenti_cammino
 
 
+    def ricorsione(self, grafo_targhet, parziale):
+
+        if len(parziale) >=3:
+            peso = self.calcola_peso_cammino(grafo_targhet, parziale)
+
+            #Se il peso calcolato è minore del peso_minimo trovato fino a questo momento, aggiorno la variabile
+            #peso_minimo con il nuovo valore
+            if peso < self.peso_minimo:
+                self.peso_minimo = peso
+                self.soluzione_migliore = copy.deepcopy(parziale)
 
 
+        #Se non ho ancora raggiunto i 3 magazzini procedo con l'esplorare i vicini dell'ultimo magazzino del cammino
+        for vicino in grafo_targhet.neighbors(parziale[-1]):
+            #Controllo di non aver già considerato il nodo nel calcolo della soluzione migliore
+            if vicino not in parziale:
+                parziale.append(vicino)
+                self.ricorsione(grafo_targhet, parziale)
+                parziale.pop()
 
-    # TODO
+    def calcola_peso_cammino(self, grafo_targhet, cammino):
+
+        peso = 0
+
+        for i in range(len(cammino)-1):
+            u = cammino[i]
+            v = cammino[i+1]
+
+            peso += grafo_targhet[u][v]['weight']
+
+        return peso
+
+
